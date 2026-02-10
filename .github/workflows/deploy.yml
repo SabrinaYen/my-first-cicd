@@ -1,0 +1,45 @@
+name: CI/CD Pipeline
+
+# When to run this workflow
+on:
+  push:
+    branches: [ main ]  # Run when you push to main branch
+  pull_request:
+    branches: [ main ]
+
+# What to do
+jobs:
+  # Job 1: Test and Build
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    # Step 1: Get the code
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    # Step 2: Setup Node.js
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+    
+    # Step 3: Install dependencies
+    - name: Install dependencies
+      run: npm install
+    
+    # Step 4: Run tests
+    - name: Run tests
+      run: npm test
+    
+    # Step 5: Build Docker image
+    - name: Build Docker image
+      run: docker build -t my-app:${{ github.sha }} .
+    
+    # Step 6: Test the Docker image
+    - name: Test Docker image
+      run: |
+        docker run -d -p 3000:3000 --name test-container my-app:${{ github.sha }}
+        sleep 5
+        curl http://localhost:3000/health
+        docker stop test-container
